@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExamVault | Controller of Examinations Security Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <!-- Top Institutional Navbar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-bold text-sm">
+          EV
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white">ExamVault — Controller of Examinations</h1>
+          <p class="text-xs text-slate-400">Zero-Trust Question Paper Encryption &amp; Forensic Integrity Portal</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+          Hybrid RSA-2048 + Custom Layer
+        </span>
+        <span class="text-xs px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+          SHA-512 (80 Rounds)
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8">
+    <!-- 4 Navigation Tabs -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 p-1.5 bg-slate-900 rounded-xl border border-slate-800 mb-6">
+      <button onclick="switchTab('text')" id="tab-text"
+        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 text-white transition">
+        1. Question Text Vault
+      </button>
+      <button onclick="switchTab('file')" id="tab-file"
+        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">
+        2. Paper &amp; Result Locker
+      </button>
+      <button onclick="switchTab('hash')" id="tab-hash"
+        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">
+        3. SHA-512 Tamper Check
+      </button>
+      <button onclick="switchTab('math')" id="tab-math"
+        class="tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">
+        4. Syllabus RSA Math Lab
+      </button>
+    </div>
+
+    <!-- Status Alert -->
+    <div id="alert-box" class="hidden mb-5 p-4 rounded-xl border text-sm"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left 2 Columns -->
+      <div class="lg:col-span-2">
+        <!-- TAB 1: QUESTION TEXT VAULT -->
+        <section id="panel-text" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-semibold text-white">Confidential Question / Notice Encryption</h2>
+            <span class="text-xs text-slate-400">Signature: <code
+                class="text-indigo-400">EXAMVAULT_RSA_V2::</code></span>
+          </div>
+          <p class="text-xs text-slate-400 mb-4">Seal short exam questions or viva prompts using Hybrid RSA and custom
+            key transformation.</p>
+
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Plain Question Text or Sealed Base64
+            Ciphertext</label>
+          <textarea id="text-input" rows="5"
+            placeholder="Type confidential exam question or paste encrypted Base64 string..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm font-mono text-slate-200 focus:outline-none focus:border-indigo-500"></textarea>
+
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-slate-300">Controller Secret Key (k)</label>
+              <span id="text-key-strength" class="text-xs text-slate-500">Key Strength: Not entered</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input id="text-key" type="password" oninput="checkStrength(this.value, 'text-key-strength')"
+                placeholder="Enter secret key (k)"
+                class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+              <button onclick="processText('encrypt')"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+                Seal Text
+              </button>
+              <button onclick="processText('decrypt')"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">
+                Unseal Text
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-5">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-slate-300">Result Output</label>
+              <div class="flex gap-2">
+                <button onclick="copyTextOutput()" class="text-xs text-indigo-400 hover:underline">Copy Result</button>
+                <span class="text-slate-600">|</span>
+                <button onclick="moveOutputToInput()" class="text-xs text-emerald-400 hover:underline">Move to Input
+                  ↑</button>
+              </div>
+            </div>
+            <textarea id="text-output" rows="4" readonly placeholder="Encrypted or decrypted result will appear here..."
+              class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-sm font-mono text-emerald-300 focus:outline-none"></textarea>
+          </div>
+        </section>
+
+        <!-- TAB 2: PAPER & RESULT LOCKER -->
+        <section id="panel-file" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h2 class="text-base font-semibold text-white mb-1">Question Paper &amp; Mark-Sheet Locker</h2>
+          <p class="text-xs text-slate-400 mb-5">Supports PDF, DOCX, Images, ZIP, or sealed <code
+              class="text-indigo-400">.exam</code> / <code class="text-indigo-400">.png</code> files. Unreadable by any
+            third-party tool.</p>
+
+          <div
+            class="border-2 border-dashed border-slate-700 hover:border-indigo-500/60 rounded-2xl p-6 text-center transition bg-slate-950/50">
+            <input type="file" id="vault-file" class="hidden" onchange="updateFileName()" />
+            <label for="vault-file" class="cursor-pointer block">
+              <p class="text-sm font-medium text-slate-200" id="file-drop-label">Select Question Paper, Answer Script,
+                or Result Sheet</p>
+              <p class="text-xs text-slate-500 mt-1">Locked with RSA-2048 OAEP + Institutional Secret Pepper</p>
+            </label>
+          </div>
+
+          <!-- Stego Camouflage Toggle -->
+          <div class="mt-4 p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-indigo-400">Stego-Camouflage Mode (Disguise as PNG Image)</p>
+              <p class="text-xs text-slate-400">Hides the sealed question paper inside a decoy PNG image to prevent leak
+                suspicion.</p>
+            </div>
+            <input type="checkbox" id="disguise-toggle" class="w-5 h-5 accent-indigo-500 cursor-pointer" />
+          </div>
+
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-slate-300">Exam Secret Key (k)</label>
+              <span id="file-key-strength" class="text-xs text-slate-500">Key Strength: Not entered</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3">
+              <input id="file-key" type="password" oninput="checkStrength(this.value, 'file-key-strength')"
+                placeholder="Enter exam controller key (k)"
+                class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
+              <button onclick="processFile('encrypt')"
+                class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+                Seal &amp; Download
+              </button>
+              <button onclick="processFile('decrypt')"
+                class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">
+                Unseal &amp; Restore
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: SHA-512 TAMPER CHECK -->
+        <section id="panel-hash" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h2 class="text-base font-semibold text-white mb-1">SHA-512 Question Paper Authenticity &amp; Tamper Verifier
+          </h2>
+          <p class="text-xs text-slate-400 mb-3">Detects even a 1-bit alteration via the Avalanche Effect (Class 11
+            &amp; 12 Specification).</p>
+
+          <div id="sha-specs"
+            class="mb-4 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-indigo-300">
+            SHA-512 Spec: Block Size = 1024-bit | Rounds = 80 | Word Size = 64-bit | Digest = 512-bit (128 Hex chars)
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Cryptographic Hash Algorithm</label>
+              <select id="hash-algo" onchange="updateHashSpec()"
+                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
+                <option value="SHA-512">SHA-512 (512-bit Digest — Primary Syllabus)</option>
+                <option value="SHA-256">SHA-256 (256-bit Digest)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1.5">Upload Question Paper / Result File</label>
+              <input type="file" id="hash-file"
+                class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700" />
+            </div>
+          </div>
+
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Or Enter Question Text / String</label>
+          <input id="hash-text" type="text" placeholder="Type text to compute digest (e.g., abc)..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm mb-4 focus:outline-none focus:border-indigo-500" />
+
+          <button onclick="generateHash()"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+            Generate Official Hash Seal
+          </button>
+
+          <div class="mt-5">
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Computed Cryptographic Digest (Hex)</label>
+            <textarea id="hash-output" rows="3" readonly placeholder="Hash digest will appear here..."
+              class="w-full bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs font-mono text-amber-300 focus:outline-none"></textarea>
+          </div>
+
+          <div class="mt-4">
+            <label class="block text-xs font-medium text-slate-300 mb-1.5">Verify Hall Copy (Paste Official Hash from
+              Controller)</label>
+            <input id="expected-hash" type="text" oninput="verifyHashMatch()"
+              placeholder="Paste expected hash here to check for tampering..."
+              class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono focus:outline-none focus:border-emerald-500" />
+            <p id="hash-match-status" class="text-xs mt-2 font-medium"></p>
+          </div>
+        </section>
+
+        <!-- TAB 4: SYLLABUS RSA MATH LAB -->
+        <section id="panel-math" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <h2 class="text-base font-semibold text-white mb-1">Syllabus RSA Mathematical Engine (Class 10 Formula)</h2>
+          <p class="text-xs text-slate-400 mb-4">Live step-by-step demonstration of <code
+              class="text-indigo-400">n = p*q</code>, <code class="text-indigo-400">z = (p-1)(q-1)</code>, <code
+              class="text-indigo-400">c = m^e mod n</code>, and <code class="text-indigo-400">m = c^d mod n</code>.</p>
+
+          <div class="flex gap-3 mb-4">
+            <input id="math-sample" type="text" value="CSE413" maxlength="8"
+              placeholder="Enter short word (max 8 chars)"
+              class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:border-indigo-500" />
+            <button onclick="runRsaMath()"
+              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition">
+              Compute RSA Steps
+            </button>
+          </div>
+
+          <div id="math-result"
+            class="space-y-3 text-xs font-mono bg-slate-950 border border-slate-800 rounded-xl p-4 text-slate-300">
+            Click "Compute RSA Steps" to inspect prime generation, public/private keys, and modular exponentiation.
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Packet Architecture & Live Security Audit Log -->
+      <aside class="space-y-6">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-3">Custom Packet Architecture</h3>
+          <div class="space-y-2 text-xs font-mono">
+            <div class="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
+              1. Magic Header (18B)<br><span class="text-indigo-400">EXAMVAULT_RSA_V2::</span>
+            </div>
+            <div class="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
+              2. Key Transformation<br><span class="text-slate-400">SHA256(Reverse(k + Pepper))</span>
+            </div>
+            <div class="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
+              3. RSA-2048 Key Block (256B)<br><span class="text-emerald-400">OAEP-SHA256 Masked Session Key</span>
+            </div>
+            <div class="p-2 rounded bg-slate-950 border border-slate-800 text-slate-300">
+              4. AES-256-GCM Ciphertext<br><span class="text-amber-300">Authenticated Exam Payload</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Live Security Audit Log</h3>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          </div>
+          <div id="audit-log" class="space-y-2 text-xs font-mono text-slate-400 max-h-56 overflow-y-auto">
+            <div class="p-2 rounded bg-slate-950 border border-slate-800/80">
+              [SYSTEM] ExamVault node initialized on localhost:5000.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    function addLog(msg) {
+      const logBox = document.getElementById("audit-log");
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement("div");
+      entry.className = "p-2 rounded bg-slate-950 border border-slate-800/80 text-slate-300";
+      entry.textContent = `[${time}] ${msg}`;
+      logBox.prepend(entry);
+    }
+
+    function checkStrength(key, labelId) {
+      const el = document.getElementById(labelId);
+      if (!key) {
+        el.textContent = "Key Strength: Not entered";
+        el.className = "text-xs text-slate-500";
+        return;
+      }
+      if (key.length < 6) {
+        el.textContent = "Key Strength: Weak (use 8+ chars)";
+        el.className = "text-xs text-rose-400";
+      } else if (key.length < 10) {
+        el.textContent = "Key Strength: Moderate";
+        el.className = "text-xs text-amber-400";
+      } else {
+        el.textContent = "Key Strength: Strong (High Entropy)";
+        el.className = "text-xs text-emerald-400";
+      }
+    }
+
+    function updateHashSpec() {
+      const algo = document.getElementById("hash-algo").value;
+      const specBox = document.getElementById("sha-specs");
+      specBox.textContent = algo === "SHA-512"
+        ? "SHA-512 Spec: Block Size = 1024-bit | Rounds = 80 | Word Size = 64-bit | Digest = 512-bit (128 Hex chars)"
+        : "SHA-256 Spec: Block Size = 512-bit | Rounds = 64 | Word Size = 32-bit | Digest = 256-bit (64 Hex chars)";
+    }
+
+    function showAlert(msg, isError = false) {
+      const box = document.getElementById("alert-box");
+      box.textContent = msg;
+      box.className = isError
+        ? "mb-5 p-4 rounded-xl border text-sm bg-rose-950/60 border-rose-500/40 text-rose-200"
+        : "mb-5 p-4 rounded-xl border text-sm bg-emerald-950/60 border-emerald-500/40 text-emerald-200";
+    }
+
+    function hideAlert() {
+      document.getElementById("alert-box").className = "hidden";
+    }
+
+    function switchTab(name) {
+      hideAlert();
+      ["text", "file", "hash", "math"].forEach((t) => {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== name);
+        const btn = document.getElementById("tab-" + t);
+        btn.className = t === name
+          ? "tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 text-white transition"
+          : "tab-btn py-2.5 px-3 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition";
+      });
+    }
+
+    async function processText(mode) {
+      hideAlert();
+      const text = document.getElementById("text-input").value;
+      const key = document.getElementById("text-key").value;
+      const res = await fetch(`/api/text/${mode}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, key }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById("text-output").value = data.result;
+        showAlert(mode === "encrypt" ? "Question text sealed with RSA-2048!" : "Question text unsealed successfully!");
+        addLog(mode === "encrypt" ? "TEXT SEALED via Hybrid RSA." : "TEXT UNSEALED successfully.");
+      } else {
+        showAlert(data.error, true);
+        addLog("ALERT: Failed text decryption attempt.");
+      }
+    }
+
+    function copyTextOutput() {
+      const out = document.getElementById("text-output");
+      out.select();
+      navigator.clipboard.writeText(out.value);
+      showAlert("Copied to clipboard!");
+    }
+
+    function moveOutputToInput() {
+      const out = document.getElementById("text-output").value;
+      if (out) {
+        document.getElementById("text-input").value = out;
+        document.getElementById("text-output").value = "";
+      }
+    }
+
+    function updateFileName() {
+      const file = document.getElementById("vault-file").files[0];
+      if (file) {
+        document.getElementById("file-drop-label").textContent = `Loaded: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      }
+    }
+
+    async function processFile(mode) {
+      hideAlert();
+      const fileInput = document.getElementById("vault-file");
+      const key = document.getElementById("file-key").value;
+      const disguise = document.getElementById("disguise-toggle").checked;
+
+      if (!fileInput.files[0] || !key) {
+        showAlert("Please select a file and enter exam secret key (k).", true);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("key", key);
+      formData.append("disguise", disguise);
+
+      const res = await fetch(`/api/file/${mode}`, { method: "POST", body: formData });
+      if (!res.ok) {
+        const err = await res.json();
+        showAlert(err.error || "Operation failed.", true);
+        addLog("SECURITY ALERT: Unauthorized file unlock blocked.");
+        return;
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = disposition.match(/filename="?([^"]+)"?/);
+      const filename = match ? match[1] : mode === "encrypt" ? "SEALED_PAPER.exam" : "VERIFIED_PAPER";
+
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+
+      showAlert(mode === "encrypt"
+        ? `Question paper sealed & downloaded as ${filename}!`
+        : `Question paper verified & restored as ${filename}!`);
+      addLog(mode === "encrypt"
+        ? `FILE SEALED (${disguise ? "Stego-PNG" : ".exam"}): ${filename}`
+        : `FILE UNSEALED: ${filename}`);
+    }
+
+    async function generateHash() {
+      hideAlert();
+      const algo = document.getElementById("hash-algo").value;
+      const formData = new FormData();
+      formData.append("algorithm", algo);
+      formData.append("text", document.getElementById("hash-text").value);
+      const file = document.getElementById("hash-file").files[0];
+      if (file) formData.append("file", file);
+
+      const res = await fetch("/api/hash", { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById("hash-output").value = data.hash;
+        verifyHashMatch();
+        addLog(`HASH GENERATED (${algo}) for integrity seal.`);
+      } else {
+        showAlert(data.error, true);
+      }
+    }
+
+    function verifyHashMatch() {
+      const actual = document.getElementById("hash-output").value.trim().toLowerCase();
+      const expected = document.getElementById("expected-hash").value.trim().toLowerCase();
+      const status = document.getElementById("hash-match-status");
+      if (!actual || !expected) {
+        status.textContent = "";
+        return;
+      }
+      if (actual === expected) {
+        status.textContent = "AUTHENTICATED: Question paper hash matches (No tampering detected).";
+        status.className = "text-xs mt-2 font-medium text-emerald-400";
+        addLog("INTEGRITY VERIFIED: Hash matched.");
+      } else {
+        status.textContent = "TAMPER WARNING: Hash mismatch! File has been altered.";
+        status.className = "text-xs mt-2 font-medium text-rose-400";
+        addLog("WARNING: Hash mismatch detected!");
+      }
+    }
+
+    async function runRsaMath() {
+      const sample = document.getElementById("math-sample").value;
+      const res = await fetch("/api/rsa-math", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sample }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        const m = data.math;
+        document.getElementById("math-result").innerHTML = `
+          <div><span class="text-indigo-400">Step 1 (Primes):</span> p = ${m.p}, q = ${m.q}</div>
+          <div><span class="text-indigo-400">Step 2 (Modulus &amp; Totient):</span> n = p*q = ${m.n}, z = (p-1)(q-1) = ${m.z}</div>
+          <div><span class="text-indigo-400">Step 3 (Key Pairs):</span> Public Key (n, e) = ${m.public_key} | Private Key (n, d) = ${m.private_key}</div>
+          <div><span class="text-emerald-400">Step 4 (Plaintext ASCII m):</span> "${m.plaintext}" &rarr; [${m.ascii_m.join(", ")}]</div>
+          <div><span class="text-amber-300">Step 5 (Encryption c = m^e mod n):</span> [${m.ciphertext_c.join(", ")}]</div>
+          <div><span class="text-sky-400">Step 6 (Decryption m = c^d mod n):</span> [${m.decrypted_m.join(", ")}] &rarr; "${m.restored}"</div>
+        `;
+        addLog(`RSA MATH DEMO computed for "${m.plaintext}".`);
+      }
+    }
+  </script>
+</body>
+
+</html>
